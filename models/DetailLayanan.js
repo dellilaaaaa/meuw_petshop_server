@@ -12,11 +12,15 @@ const detailLayananSchema = new mongoose.Schema(
     },
     id_transaksi: {
       type: String,
-      required: true
+      required: true,
+      ref: "Transaksi",
+      maxlength: 4
     },
     id_layanan: {
       type: String,
-      required: true
+      required: true,
+      ref: "Layanan",
+      maxlength: 4
     },
     jumlah: {
       type: Number,

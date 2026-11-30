@@ -13,6 +13,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       unique: true,
+      maxlength: 50,
       trim: true
     },
     nama: {

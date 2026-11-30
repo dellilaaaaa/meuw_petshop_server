@@ -12,12 +12,16 @@ const stokCabangSchema = new mongoose.Schema(
     },
     id_toko: {
       type: String,
-      required: true
+      required: true,
+      ref: "Store",
+      maxlength: 4
     },
     id_barang: {
       type: String,
-      required: true
-    },
+      required: true,
+      ref: "Catalog",
+      maxlength: 4
+    }, 
     jumlah_stok: {
       type: Number,
       required: true,

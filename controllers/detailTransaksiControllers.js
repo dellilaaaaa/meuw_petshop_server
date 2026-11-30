@@ -42,12 +42,16 @@ const validateDetailTransaksi = async (
     id_barang: String(id_barang),
   });
 
-  if (stokToko && stokToko.jumlah_stok < jumlahAngka) {
+  if (!stokToko) {
+    throw new Error("Data stok barang di cabang ini tidak ditemukan");
+  }
+
+  if (stokToko.jumlah_stok < jumlahAngka) {
     throw new Error(
       `Stok "${barang.nama_barang}" di cabang ini tersisa ${stokToko.jumlah_stok} pcs`
     );
   }
-
+  
   return { transaksi, stokToko, jumlahAngka, hargaAngka };
 };
 

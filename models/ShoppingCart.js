@@ -6,12 +6,15 @@ const shoppingCartSchema = new mongoose.Schema(
       type: String,
       required: true,
       unique: true,
-      immutable: true
+      immutable: true,
+      maxlength: 4
     },
     id_user: {
       type: String,
       required: true,
-      unique: true
+      unique: true,
+      ref: "User",
+      maxlength: 4
     }
   },
   {

@@ -13,11 +13,13 @@ const transaksiSchema = new mongoose.Schema(
     id_user: {
       type: String,
       required: true,
+      ref: "User",
       maxlength: 4
     },
     id_toko: {
       type: String,
       required: true,
+      ref: "Store",
       maxlength: 4
     },
     tanggal: {

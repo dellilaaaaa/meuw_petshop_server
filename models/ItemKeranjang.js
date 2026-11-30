@@ -7,17 +7,20 @@ const itemKeranjangSchema = new mongoose.Schema(
       type: String,
       required: true,
       unique: true,
-      immutable: true
+      immutable: true,
+      maxlength: 4
     },
     id_keranjang: {
       type: String,
       required: true,
-      ref: "ShoppingCart"
+      ref: "ShoppingCart",
+      maxlength: 4
     },
     id_barang: {
       type: String,
       required: true,
-      ref: "Catalog"
+      ref: "Catalog",
+      maxlength: 4
     },
     jumlah: {
       type: Number,

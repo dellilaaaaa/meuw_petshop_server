@@ -222,7 +222,6 @@ exports.updateBooking = async (req, res) => {
       });
     }
 
-    booking.id_detail_layanan = dataValid.id_detail_layanan;
     booking.tanggal_mulai = dataValid.tanggal_mulai;
     booking.jam_mulai = dataValid.jam_mulai;
     booking.tanggal_selesai = dataValid.tanggal_selesai;

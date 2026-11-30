@@ -13,7 +13,9 @@ const bookingLayananSchema = new mongoose.Schema(
     id_detail_layanan: {
       type: String,
       required: true,
-      unique: true
+      unique: true,
+      immutable: true,
+      maxlength: 4
     },
     tanggal_mulai: {
       type: Date,
