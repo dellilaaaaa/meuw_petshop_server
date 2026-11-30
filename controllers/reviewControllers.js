@@ -57,7 +57,7 @@ exports.getAllReview = async (req, res) => {
 // 2. Tampilkan Review Milik User
 exports.getReviewByUser = async (req, res) => {
   try {
-    const review = await Review.findOne({ id_user: req.params.id_user }).lean();
+    const review = await Review.findOne({ id_user: String(req.params.id_user) }).lean();
 
     if (!review) {
       return res.status(404).json({
@@ -66,7 +66,7 @@ exports.getReviewByUser = async (req, res) => {
       });
     }
 
-    const user = await User.findOne({ id_user: req.params.id_user })
+    const user = await User.findOne({ id_user: String(req.params.id_user) })
       .select("username nama")
       .lean();
     const displayUsername = user?.username || user?.nama || "Pelanggan MEUW";
@@ -88,12 +88,13 @@ exports.getReviewByUser = async (req, res) => {
   }
 };
 
-// 3. Tambah Review (1 user maksimal 1 review, harus sudah checkout)
+// 3. Tambah Review (1 user maksimal 1 review, wajib punya transaksi berstatus "Selesai")
 exports.createReview = async (req, res) => {
   try {
     const { id_user, rating, komentar } = req.body;
+    const cleanUserId = String(id_user || "").trim();
 
-    if (!id_user || rating === undefined || rating === "") {
+    if (!cleanUserId || rating === undefined || rating === "") {
       return res.status(400).json({
         success: false,
         message: "ID user dan rating harus diisi",
@@ -121,7 +122,7 @@ exports.createReview = async (req, res) => {
     }
 
     // User harus ada
-    const user = await User.findOne({ id_user });
+    const user = await User.findOne({ id_user: cleanUserId });
 
     if (!user) {
       return res.status(404).json({
@@ -130,21 +131,21 @@ exports.createReview = async (req, res) => {
       });
     }
 
-    // Syarat: user sudah pernah checkout (punya transaksi yang tidak dibatalkan)
-    const sudahCheckout = await Transaksi.findOne({
-      id_user,
-      status: { $ne: "Dibatalkan" },
+    // Syarat: user wajib punya minimal 1 transaksi yang berstatus "Selesai"
+    const transaksiSelesai = await Transaksi.findOne({
+      id_user: cleanUserId,
+      status: "Selesai",
     });
 
-    if (!sudahCheckout) {
+    if (!transaksiSelesai) {
       return res.status(403).json({
         success: false,
-        message: "Selesaikan transaksi terlebih dahulu sebelum membuat review",
+        message: "Pesananmu belum berstatus Selesai. Selesaikan transaksi terlebih dahulu sebelum membuat review.",
       });
     }
 
     // Syarat: 1 user maksimal 1 review
-    const reviewAda = await Review.findOne({ id_user });
+    const reviewAda = await Review.findOne({ id_user: cleanUserId });
 
     if (reviewAda) {
       return res.status(400).json({
@@ -157,7 +158,7 @@ exports.createReview = async (req, res) => {
 
     const reviewBaru = await Review.create({
       id_review,
-      id_user,
+      id_user: cleanUserId,
       rating: nilaiRating,
       komentar: komentar || "",
     });
@@ -174,7 +175,6 @@ exports.createReview = async (req, res) => {
       },
     });
   } catch (error) {
-    // Jaga-jaga kalau dua request masuk bersamaan (dicegah index unik id_user)
     if (error.code === 11000) {
       return res.status(400).json({
         success: false,
@@ -194,7 +194,7 @@ exports.createReview = async (req, res) => {
 exports.deleteReview = async (req, res) => {
   try {
     const review = await Review.findOneAndDelete({
-      id_review: req.params.id_review,
+      id_review: String(req.params.id_review),
     });
 
     if (!review) {
