@@ -20,21 +20,36 @@ const generateReviewId = async () => {
   return String(counter.seq);
 };
 
-// 1. Tampilkan Semua Review
+// 1. Tampilkan Semua Review (beserta username user)
 exports.getAllReview = async (req, res) => {
   try {
-    const review = await Review.find().sort({ tanggal_review: -1 });
+    const reviews = await Review.find().sort({ tanggal_review: -1 }).lean();
+    const users = await User.find().select("id_user username nama").lean();
+
+    const userMap = {};
+    users.forEach((u) => {
+      userMap[String(u.id_user)] = u.username || u.nama || "Pelanggan MEUW";
+    });
+
+    const dataWithUser = reviews.map((r) => {
+      const displayUsername = userMap[String(r.id_user)] || "Pelanggan MEUW";
+      return {
+        ...r,
+        username: displayUsername,
+        nama_user: displayUsername,
+      };
+    });
 
     res.status(200).json({
       success: true,
-      total: review.length,
-      data: review
+      total: dataWithUser.length,
+      data: dataWithUser,
     });
   } catch (error) {
     res.status(500).json({
       success: false,
       message: "Gagal mengambil data review",
-      error: error.message
+      error: error.message,
     });
   }
 };
@@ -42,24 +57,33 @@ exports.getAllReview = async (req, res) => {
 // 2. Tampilkan Review Milik User
 exports.getReviewByUser = async (req, res) => {
   try {
-    const review = await Review.findOne({ id_user: req.params.id_user });
+    const review = await Review.findOne({ id_user: req.params.id_user }).lean();
 
     if (!review) {
       return res.status(404).json({
         success: false,
-        message: "User ini belum membuat review"
+        message: "User ini belum membuat review",
       });
     }
 
+    const user = await User.findOne({ id_user: req.params.id_user })
+      .select("username nama")
+      .lean();
+    const displayUsername = user?.username || user?.nama || "Pelanggan MEUW";
+
     res.status(200).json({
       success: true,
-      data: review
+      data: {
+        ...review,
+        username: displayUsername,
+        nama_user: displayUsername,
+      },
     });
   } catch (error) {
     res.status(500).json({
       success: false,
       message: "Gagal mengambil review user",
-      error: error.message
+      error: error.message,
     });
   }
 };
@@ -72,7 +96,7 @@ exports.createReview = async (req, res) => {
     if (!id_user || rating === undefined || rating === "") {
       return res.status(400).json({
         success: false,
-        message: "ID user dan rating harus diisi"
+        message: "ID user dan rating harus diisi",
       });
     }
 
@@ -85,14 +109,14 @@ exports.createReview = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Rating harus berupa bilangan bulat dari 1 sampai 5"
+        message: "Rating harus berupa bilangan bulat dari 1 sampai 5",
       });
     }
 
     if (komentar !== undefined && typeof komentar !== "string") {
       return res.status(400).json({
         success: false,
-        message: "Komentar harus berupa teks"
+        message: "Komentar harus berupa teks",
       });
     }
 
@@ -102,20 +126,20 @@ exports.createReview = async (req, res) => {
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: "User tidak ditemukan"
+        message: "User tidak ditemukan",
       });
     }
 
     // Syarat: user sudah pernah checkout (punya transaksi yang tidak dibatalkan)
     const sudahCheckout = await Transaksi.findOne({
       id_user,
-      status: { $ne: "Dibatalkan" }
+      status: { $ne: "Dibatalkan" },
     });
 
     if (!sudahCheckout) {
       return res.status(403).json({
         success: false,
-        message: "Selesaikan transaksi terlebih dahulu sebelum membuat review"
+        message: "Selesaikan transaksi terlebih dahulu sebelum membuat review",
       });
     }
 
@@ -125,7 +149,7 @@ exports.createReview = async (req, res) => {
     if (reviewAda) {
       return res.status(400).json({
         success: false,
-        message: "Kamu sudah membuat review"
+        message: "Kamu sudah membuat review",
       });
     }
 
@@ -135,27 +159,33 @@ exports.createReview = async (req, res) => {
       id_review,
       id_user,
       rating: nilaiRating,
-      komentar: komentar || ""
+      komentar: komentar || "",
     });
+
+    const displayUsername = user.username || user.nama || "Pelanggan MEUW";
 
     res.status(201).json({
       success: true,
       message: "Review berhasil ditambahkan",
-      data: reviewBaru
+      data: {
+        ...reviewBaru.toObject(),
+        username: displayUsername,
+        nama_user: displayUsername,
+      },
     });
   } catch (error) {
     // Jaga-jaga kalau dua request masuk bersamaan (dicegah index unik id_user)
     if (error.code === 11000) {
       return res.status(400).json({
         success: false,
-        message: "Kamu sudah membuat review"
+        message: "Kamu sudah membuat review",
       });
     }
 
     res.status(400).json({
       success: false,
       message: "Gagal menambahkan review",
-      error: error.message
+      error: error.message,
     });
   }
 };
@@ -164,25 +194,25 @@ exports.createReview = async (req, res) => {
 exports.deleteReview = async (req, res) => {
   try {
     const review = await Review.findOneAndDelete({
-      id_review: req.params.id_review
+      id_review: req.params.id_review,
     });
 
     if (!review) {
       return res.status(404).json({
         success: false,
-        message: "Review tidak ditemukan"
+        message: "Review tidak ditemukan",
       });
     }
 
     res.status(200).json({
       success: true,
-      message: "Review berhasil dihapus"
+      message: "Review berhasil dihapus",
     });
   } catch (error) {
     res.status(500).json({
       success: false,
       message: "Gagal menghapus review",
-      error: error.message
+      error: error.message,
     });
   }
 };
