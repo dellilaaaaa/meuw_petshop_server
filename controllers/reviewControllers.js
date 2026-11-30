@@ -20,22 +20,32 @@ const generateReviewId = async () => {
   return String(counter.seq);
 };
 
-// Helper mencari User berdasarkan id_user, _id, email, atau username
-const findUserFlexible = async (identifier) => {
-  const cleanId = String(identifier || "").trim();
-  if (!cleanId) return null;
+// Helper mencari User secara akurat (prioritas email/username agar tidak ketukar akun)
+const findUserAccurate = async ({ id_user, email, username }) => {
+  const cleanEmail = String(email || "").trim();
+  const cleanUsername = String(username || "").trim();
+  const cleanId = String(id_user || "").trim();
 
-  const orConditions = [
-    { id_user: cleanId },
-    { email: cleanId },
-    { username: cleanId },
-  ];
-
-  if (mongoose.Types.ObjectId.isValid(cleanId)) {
-    orConditions.push({ _id: cleanId });
+  if (cleanEmail) {
+    const byEmail = await User.findOne({ email: cleanEmail });
+    if (byEmail) return byEmail;
   }
 
-  return await User.findOne({ $or: orConditions });
+  if (cleanUsername) {
+    const byUsername = await User.findOne({ username: cleanUsername });
+    if (byUsername) return byUsername;
+  }
+
+  if (cleanId) {
+    const orConditions = [{ id_user: cleanId }];
+    if (mongoose.Types.ObjectId.isValid(cleanId)) {
+      orConditions.push({ _id: cleanId });
+    }
+    const byId = await User.findOne({ $or: orConditions });
+    if (byId) return byId;
+  }
+
+  return null;
 };
 
 // 1. Tampilkan Semua Review (beserta username user)
@@ -75,7 +85,7 @@ exports.getAllReview = async (req, res) => {
 // 2. Tampilkan Review Milik User
 exports.getReviewByUser = async (req, res) => {
   try {
-    const user = await findUserFlexible(req.params.id_user);
+    const user = await findUserAccurate({ id_user: req.params.id_user });
     const targetUserId = user ? String(user.id_user) : String(req.params.id_user);
 
     const review = await Review.findOne({ id_user: targetUserId }).lean();
@@ -110,9 +120,8 @@ exports.getReviewByUser = async (req, res) => {
 exports.createReview = async (req, res) => {
   try {
     const { id_user, email, username, rating, komentar } = req.body;
-    const identifier = id_user || email || username;
 
-    if (!identifier || rating === undefined || rating === "") {
+    if ((!id_user && !email && !username) || rating === undefined || rating === "") {
       return res.status(400).json({
         success: false,
         message: "ID user dan rating harus diisi",
@@ -139,7 +148,7 @@ exports.createReview = async (req, res) => {
       });
     }
 
-    const user = await findUserFlexible(identifier);
+    const user = await findUserAccurate({ id_user, email, username });
 
     if (!user) {
       return res.status(404).json({
@@ -170,7 +179,7 @@ exports.createReview = async (req, res) => {
     if (reviewAda) {
       return res.status(400).json({
         success: false,
-        message: "Kamu sudah membuat review",
+        message: `Akun ${user.username} sudah membuat review`,
       });
     }
 
