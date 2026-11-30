@@ -2,6 +2,44 @@ const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const User = require("../models/User");
 
+// Helper generate id_user aman (tidak pernah tabrakan dengan data existing)
+const generateNextUserId = async () => {
+  const allUsers = await User.find().select("id_user").lean();
+  let maxExistingId = 0;
+
+  allUsers.forEach((u) => {
+    const num = parseInt(u.id_user, 10);
+    if (!isNaN(num) && num > maxExistingId) {
+      maxExistingId = num;
+    }
+  });
+
+  const counters = mongoose.connection.collection("counters");
+  const currentCounter = await counters.findOne({ _id: "user" });
+  const currentSeq = currentCounter?.seq || 0;
+
+  // Pastikan counter selalu mulai minimal dari maxExistingId
+  if (currentSeq < maxExistingId) {
+    await counters.updateOne(
+      { _id: "user" },
+      { $set: { seq: maxExistingId } },
+      { upsert: true }
+    );
+  }
+
+  const counter = await counters.findOneAndUpdate(
+    { _id: "user" },
+    { $inc: { seq: 1 } },
+    { upsert: true, returnDocument: "after" }
+  );
+
+  if (counter.seq > 9999) {
+    throw new Error("Batas ID User telah tercapai");
+  }
+
+  return String(counter.seq);
+};
+
 // Tambah User Baru (Register)
 exports.createUser = async (req, res) => {
   try {
@@ -14,24 +52,10 @@ exports.createUser = async (req, res) => {
       });
     }
 
-    // Auto Increment ID User
-    const counters = mongoose.connection.collection("counters");
-
-    const counter = await counters.findOneAndUpdate(
-      { _id: "user" },
-      { $inc: { seq: 1 } },
-      { upsert: true, returnDocument: "after" }
-    );
-
-    if (counter.seq > 9999) {
-      return res.status(400).json({
-        success: false,
-        message: "Batas ID User telah tercapai"
-      });
-    }
+    const nextIdUser = await generateNextUserId();
 
     const user = await User.create({
-      id_user: String(counter.seq),
+      id_user: nextIdUser,
       username,
       nama,
       email,
