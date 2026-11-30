@@ -3,9 +3,29 @@ const Review = require("../models/Review");
 const Transaksi = require("../models/Transaksi");
 const User = require("../models/User");
 
-// Generate ID Review Auto Increment (maksimal 4 digit sesuai schema)
+// Generate ID Review Auto Increment aman (cek max id_review yang sudah ada di DB)
 const generateReviewId = async () => {
+  const allReviews = await Review.find().select("id_review").lean();
+  let maxExistingId = 0;
+
+  allReviews.forEach((r) => {
+    const num = parseInt(r.id_review, 10);
+    if (!isNaN(num) && num > maxExistingId) {
+      maxExistingId = num;
+    }
+  });
+
   const counters = mongoose.connection.collection("counters");
+  const currentCounter = await counters.findOne({ _id: "review" });
+  const currentSeq = currentCounter?.seq || 0;
+
+  if (currentSeq < maxExistingId) {
+    await counters.updateOne(
+      { _id: "review" },
+      { $set: { seq: maxExistingId } },
+      { upsert: true }
+    );
+  }
 
   const counter = await counters.findOneAndUpdate(
     { _id: "review" },
@@ -183,6 +203,13 @@ exports.createReview = async (req, res) => {
       });
     }
 
+    // Bersihkan index unik lama yang mungkin nyangkut di collection reviews
+    try {
+      await Review.syncIndexes();
+    } catch (syncErr) {
+      console.warn("syncIndexes warning:", syncErr.message);
+    }
+
     const id_review = await generateReviewId();
 
     const reviewBaru = await Review.create({
@@ -207,7 +234,7 @@ exports.createReview = async (req, res) => {
     if (error.code === 11000) {
       return res.status(400).json({
         success: false,
-        message: "Kamu sudah membuat review",
+        message: `Duplicate key: ${JSON.stringify(error.keyValue || error.message)}`,
       });
     }
 
