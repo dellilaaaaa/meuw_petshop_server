@@ -13,11 +13,13 @@ const storeSchema = new mongoose.Schema(
     nama_toko: {
       type: String,
       required: [true, "Nama toko harus diisi"],
+      maxlength: 50,
       trim: true
     },
     alamat: {
       type: String,
       required: [true, "Alamat toko harus diisi"],
+      maxlength: 255,
       trim: true
     }
   },

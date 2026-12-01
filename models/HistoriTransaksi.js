@@ -17,7 +17,8 @@ const historiTransaksiSchema = new mongoose.Schema(
     },
     status_sebelumnya: {
       type: String,
-      default: null
+      default: null,
+      maxlength: 20
     },
     status_terbaru: {
       type: String,
