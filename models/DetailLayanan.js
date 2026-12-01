@@ -36,10 +36,33 @@ const detailLayananSchema = new mongoose.Schema(
       required: true,
       min: 0,
       max: 9999999999.99
+    },
+    tanggal_mulai: {
+      type: Date,
+      required: true
+    },
+    jam_mulai: {
+      type: String,
+      required: true,
+      match: [
+        /^([01]\d|2[0-3]):[0-5]\d$/,
+        "Format jam mulai harus HH:mm"
+      ]
+    },
+    tanggal_selesai: {
+      type: Date,
+      required: true
+    },
+    status_booking: {
+      type: String,
+      required: true,
+      maxlength: 20,
+      trim: true
     }
   },
   {
-    timestamps: false
+    versionKey: false,
+    collection: "detail_layanans"
   }
 );
 
