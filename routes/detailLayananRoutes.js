@@ -16,6 +16,19 @@ router.get(
   detailLayananController.getDetailLayananById
 );
 
-router.post("/", detailLayananController.createDetailLayanan);
+router.post(
+  "/",
+  detailLayananController.createDetailLayanan
+);
+
+router.put(
+  "/:id",
+  detailLayananController.updateDetailLayanan
+);
+
+router.delete(
+  "/:id",
+  detailLayananController.deleteDetailLayanan
+);
 
 module.exports = router;
